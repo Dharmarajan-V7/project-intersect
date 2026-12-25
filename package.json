@@ -1,0 +1,39 @@
+{
+  "name": "project-intersect",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "typecheck": "tsc --noEmit",
+    "import:dry-run": "node scripts/import-csv.mjs --dry-run",
+    "import:apply": "node scripts/import-csv.mjs --apply",
+    "provision:bdms": "node scripts/provision-bdms.mjs",
+    "setup:accounts": "node scripts/setup-accounts.mjs",
+    "test": "node --test scripts/cleaners.test.mjs",
+    "test:stage2": "node --test tests/stage2.test.mjs",
+    "test:stage3": "node --test tests/stage3.test.mjs",
+    "test:stage4": "node --test tests/stage4.test.mjs",
+    "test:stage5": "node --test tests/stage5-security.test.mjs",
+    "test:all": "node --test scripts/cleaners.test.mjs tests/stage2.test.mjs tests/stage3.test.mjs tests/stage4.test.mjs tests/stage5-security.test.mjs"
+  },
+  "dependencies": {
+    "@supabase/ssr": "^0.6.1",
+    "@supabase/supabase-js": "^2.49.8",
+    "lucide-react": "^0.487.0",
+    "next": "^15.3.1",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
+    "zod": "^3.24.2"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4.1.4",
+    "@types/node": "^22.15.3",
+    "@types/react": "^19.1.0",
+    "@types/react-dom": "^19.1.0",
+    "tailwindcss": "^4.1.4",
+    "typescript": "^5.8.3"
+  }
+}

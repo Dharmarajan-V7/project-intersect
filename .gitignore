@@ -1,0 +1,12 @@
+node_modules/
+.next/
+.vercel/
+.env
+.env*
+!.env.example
+bdm-pins.local.txt
+bdm-pins.local.*
+*.local.txt
+/data/
+/tsconfig.tsbuildinfo
+.DS_Store
