@@ -69,7 +69,7 @@ Mobile-first field visit app for **12 BDMs** covering **~820 retail outlets**, p
 - Live ERP/Tally integration and outstanding CSV upload (manual entry only).
 - Push / WhatsApp / SMS reminders and notifications.
 - Multi-manager hierarchies, BDM performance scores, and mandatory photo/AI shelf checks.
-- Secrets (`.env.local`, `bdm-pins.local.txt`) excluded from git.
+
 
 ---
 
