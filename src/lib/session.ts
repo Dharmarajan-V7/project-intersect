@@ -17,7 +17,7 @@ export async function getCurrentAppUser(): Promise<AppUser | null> {
 
   const { data: appUser } = await supabase
     .from('users')
-    .select('id, auth_user_id, bdm_code, full_name, role, territory, is_active, joined_date, pin_updated_at, disabled_at')
+    .select('id, auth_user_id, bdm_code, full_name, role, territory, is_active, is_demo, joined_date, pin_updated_at, disabled_at')
     .eq('auth_user_id', user.id)
     .maybeSingle();
 

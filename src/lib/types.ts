@@ -28,6 +28,7 @@ export interface AppUser {
   joined_date: string | null;
   pin_updated_at: string | null;
   disabled_at: string | null;
+  is_demo?: boolean;
 }
 
 export interface OutletRow {
@@ -49,6 +50,10 @@ export interface OutletRow {
   possible_duplicate: boolean;
   duplicate_reasons: string[];
   duplicate_of_codes: string[];
+  is_demo?: boolean;
+  outstanding_opening_inr?: number | string | null;
+  outstanding_as_of_date?: string | null;
+  outstanding_updated_at?: string | null;
 }
 
 export interface MonthlyBillingRow {
@@ -85,11 +90,26 @@ export interface ActionRow {
 }
 
 export type ChecklistKind =
+  | 'products_available'
+  | 'stock_sufficient'
+  | 'sales_performance'
+  | 'owner_satisfied'
+  | 'display_demo_norms'
+  // Legacy kinds kept for backwards compatibility with older saved rows
+  | 'new_order'
   | 'sales_vs_last_month'
   | 'stock_and_display'
   | 'scheme_and_margin'
   | 'payment'
   | 'next_order';
+
+export type FollowUpKey =
+  | 'payment_pending'
+  | 'products_unavailable'
+  | 'low_stock'
+  | 'poor_sales'
+  | 'dissatisfied'
+  | 'display_not_as_per_norms';
 
 export interface ChecklistTemplateRow {
   id: string;
@@ -106,33 +126,48 @@ export interface ChecklistTemplateRow {
   config: {
     kind?: ChecklistKind;
     show_last_two_months?: boolean;
-    allow_photo_if_wrong?: boolean;
-    allow_action_due_date?: boolean;
-    currency?: string;
     [key: string]: unknown;
   };
 }
 
 export interface ChecklistAnswerValue {
-  // Common
+  // Per-outlet-type 5 required items
+  choice?: string;
+  agreed_action?: string;
+  agreed_owner?: 'bdm' | 'company' | '';
+  agreed_due_date?: string;
   note?: string;
+
+  // Preserved original question text for historical answers
+  original_prompt?: string;
+
+  // Legacy fields kept so existing saved visit answers continue to render cleanly
+  new_order_units?: string;
+  payment_pending?: 'Yes' | 'No' | '';
+  selected_followups?: FollowUpKey[];
+  payment_outstanding_inr?: string;
+  payment_expected_date?: string;
+  unavailable_products?: string;
+  replenishment_needed?: string;
+  poor_sales_reasons?: string;
+  dissatisfied_problems?: string;
+  display_fix_needed?: string;
+  display_action?: string;
+  display_owner?: 'bdm' | 'company' | '';
+  display_due_date?: string;
+  no_order_reason?: string;
   focus_answer?: string;
-  // Item 1: Sales against last month
   blocker?: 'Stock' | 'Margin' | 'Demand' | 'Other' | '';
-  // Item 2: Stock and display
   display_status?: 'As per norms' | 'Display issue' | '';
   missing_models?: string;
   photo_name?: string;
-  // Item 3: Scheme and margin
   scheme_status?: 'Scheme explained' | 'Margin request' | 'Action planned' | '';
   action_text?: string;
   due_date?: string;
-  // Item 4: Payment
   payment_status?: 'Collected' | 'Pending' | '';
   amount_collected_inr?: string;
   pending_reason?: string;
   promised_date?: string;
-  // Item 5: Next order
   order_status?: 'Order expected' | 'Follow-up needed' | '';
   expected_units?: string;
   followup_date?: string;

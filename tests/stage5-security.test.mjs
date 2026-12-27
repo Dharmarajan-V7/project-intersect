@@ -37,7 +37,7 @@ test('Attack: concurrent double-tap of same signed URL allows ONLY ONE winner', 
   const events = [];
 
   const repo = {
-    async getThresholds() { return { minVisitMinutes: 10, maxDistanceMeters: 200 }; },
+    async getThresholds() { return { minVisitSeconds: 30, maxDistanceMeters: 200 }; },
     async findTagByUid() {
       return {
         id: 'tag-1',

@@ -13,6 +13,7 @@ export default async function ManagerDataQualityPage() {
       .select(
         'id, outlet_code, outlet_name, territory, outlet_type, status, phone, credit_term, credit_days, possible_duplicate, duplicate_reasons, duplicate_of_codes, duplicate_resolution, merged_into_outlet_id'
       )
+      .eq('is_demo', false)
       .is('merged_into_outlet_id', null)
       .order('outlet_code', { ascending: true }),
     supabase
@@ -20,7 +21,7 @@ export default async function ManagerDataQualityPage() {
       .select('id, outlet_id, requested_by, field_name, old_value, proposed_value, created_at')
       .eq('status', 'pending')
       .order('created_at', { ascending: false }),
-    supabase.from('users').select('id, full_name').eq('role', 'bdm'),
+    supabase.from('users').select('id, full_name').eq('role', 'bdm').eq('is_demo', false),
     supabase
       .from('outlet_change_history')
       .select('id, outlet_id, change_type, reason, created_at')
@@ -45,28 +46,32 @@ export default async function ManagerDataQualityPage() {
     (o) => o.possible_duplicate && !o.duplicate_resolution
   );
 
-  const requests = (reqsRes.data ?? []).map((r) => {
-    const o = outletById.get(r.outlet_id);
-    return {
-      id: r.id,
-      outlet_id: r.outlet_id,
-      outlet_code: o?.outlet_code ?? '',
-      outlet_name: o?.outlet_name ?? null,
-      bdm_name: bdmMap.get(r.requested_by) ?? 'Unknown BDM',
-      field_name: r.field_name as 'phone' | 'outlet_name',
-      old_value: r.old_value,
-      proposed_value: r.proposed_value,
-      created_at: r.created_at,
-    };
-  });
+  const requests = (reqsRes.data ?? [])
+    .filter((r) => outletById.has(r.outlet_id))
+    .map((r) => {
+      const o = outletById.get(r.outlet_id);
+      return {
+        id: r.id,
+        outlet_id: r.outlet_id,
+        outlet_code: o?.outlet_code ?? '',
+        outlet_name: o?.outlet_name ?? null,
+        bdm_name: bdmMap.get(r.requested_by) ?? 'Unknown BDM',
+        field_name: r.field_name as 'phone' | 'outlet_name',
+        old_value: r.old_value,
+        proposed_value: r.proposed_value,
+        created_at: r.created_at,
+      };
+    });
 
-  const history = (historyRes.data ?? []).map((h) => ({
-    id: h.id,
-    outlet_code: outletById.get(h.outlet_id)?.outlet_code ?? h.outlet_id,
-    change_type: h.change_type,
-    reason: h.reason,
-    created_at: h.created_at,
-  }));
+  const history = (historyRes.data ?? [])
+    .filter((h) => outletById.has(h.outlet_id))
+    .map((h) => ({
+      id: h.id,
+      outlet_code: outletById.get(h.outlet_id)?.outlet_code ?? h.outlet_id,
+      change_type: h.change_type,
+      reason: h.reason,
+      created_at: h.created_at,
+    }));
 
   return (
     <div className="min-h-screen bg-[#f6f7f9]">

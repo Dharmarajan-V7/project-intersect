@@ -280,11 +280,12 @@ test('Tap lifecycle rejects reused links, wrong outlet, and unanswered checklist
   assert.equal(rEnd.verificationState, 'valid');
 });
 
-test('Visit classification flags short, far GPS, no GPS, offline, and could-not-meet as needs_review', () => {
+test('Visit classification flags short (20s < 30s), far GPS, no GPS, offline, and could-not-meet as needs_review; 40s valid', () => {
+  // 40-second visit with complete checklist, online, met, GPS <= 200 m -> VALID
   assert.equal(
     classifyEndedVisit({
       twoGenuineSameTagTaps: true,
-      durationSeconds: 600,
+      durationSeconds: 40,
       startDistanceMeters: 50,
       endDistanceMeters: 180,
       checklistComplete: true,
@@ -295,10 +296,10 @@ test('Visit classification flags short, far GPS, no GPS, offline, and could-not-
     'valid'
   );
 
-  // Too short (< 10 min)
+  // 20-second visit (< 30 s) -> NEEDS_REVIEW with too_short
   const shortRes = classifyEndedVisit({
     twoGenuineSameTagTaps: true,
-    durationSeconds: 300,
+    durationSeconds: 20,
     startDistanceMeters: 10,
     endDistanceMeters: 10,
     checklistComplete: true,
@@ -307,7 +308,7 @@ test('Visit classification flags short, far GPS, no GPS, offline, and could-not-
     thresholds: DEFAULT_VISIT_THRESHOLDS,
   });
   assert.equal(shortRes.verificationState, 'needs_review');
-  assert.ok(shortRes.reviewReasons.some((r) => r.startsWith('too_short')));
+  assert.ok(shortRes.reviewReasons.includes('too_short (20s < 30s)'));
 
   // GPS > 200 m
   const farRes = classifyEndedVisit({
@@ -336,6 +337,36 @@ test('Visit classification flags short, far GPS, no GPS, offline, and could-not-
   });
   assert.equal(noGpsRes.verificationState, 'needs_review');
   assert.ok(noGpsRes.reviewReasons.includes('gps_unavailable'));
+
+  // SIMULATED visits skip GPS check only: 20s stays needs_review, 40s with complete checklist is valid
+  const sim20 = classifyEndedVisit({
+    twoGenuineSameTagTaps: true,
+    durationSeconds: 20,
+    startDistanceMeters: null,
+    endDistanceMeters: null,
+    checklistComplete: true,
+    savedOffline: false,
+    visitOutcome: 'met',
+    thresholds: DEFAULT_VISIT_THRESHOLDS,
+    skipGpsCheck: true,
+  });
+  assert.equal(sim20.verificationState, 'needs_review');
+  assert.ok(sim20.reviewReasons.includes('too_short (20s < 30s)'));
+  assert.ok(!sim20.reviewReasons.includes('gps_unavailable'));
+
+  const sim40 = classifyEndedVisit({
+    twoGenuineSameTagTaps: true,
+    durationSeconds: 40,
+    startDistanceMeters: null,
+    endDistanceMeters: null,
+    checklistComplete: true,
+    savedOffline: false,
+    visitOutcome: 'met',
+    thresholds: DEFAULT_VISIT_THRESHOLDS,
+    skipGpsCheck: true,
+  });
+  assert.equal(sim40.verificationState, 'valid');
+  assert.equal(sim40.reviewReasons.length, 0);
 
   // Offline saved
   const offlineRes = classifyEndedVisit({

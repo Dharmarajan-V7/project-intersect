@@ -1,4 +1,6 @@
+import { validateVisitChecklistCompletion } from './checklists.ts';
 import { verifySdmTap, type SdmServerKeys } from './ntag424.ts';
+import type { ChecklistAnswerValue } from './types.ts';
 import {
   classifyEndedVisit,
   DEFAULT_VISIT_THRESHOLDS,
@@ -55,6 +57,7 @@ export interface TapRepository {
   }): Promise<{ id: string; started_at: string }>;
   getChecklistItemsForType(outletType: string): Promise<{ id: string; item_order: number; prompt: string }[]>;
   getAnsweredItemOrders(visitId: string): Promise<Set<number>>;
+  getChecklistAnswersByOrder?(visitId: string): Promise<Record<number, ChecklistAnswerValue>>;
   closeVisit(input: {
     visitId: string;
     endTagId: string;
@@ -349,10 +352,18 @@ export async function verifyAndProcessTap(input: ProcessTapInput): Promise<Proce
     };
   }
 
-  // Check all 5 checklist items are answered before closing visit
+  // Check all 5 required checklist items are answered before closing visit (follow-ups are optional)
   const checklistItems = await repo.getChecklistItemsForType(outlet.outlet_type ?? 'General Trade');
-  const answeredOrders = await repo.getAnsweredItemOrders(openVisit.id);
-  const missingItems = getUnansweredChecklistItems(checklistItems, answeredOrders);
+  let missingItems: { item_order: number; prompt: string }[];
+
+  if (repo.getChecklistAnswersByOrder) {
+    const answersByOrder = await repo.getChecklistAnswersByOrder(openVisit.id);
+    const completion = validateVisitChecklistCompletion(checklistItems, answersByOrder);
+    missingItems = completion.missingItems;
+  } else {
+    const answeredOrders = await repo.getAnsweredItemOrders(openVisit.id);
+    missingItems = getUnansweredChecklistItems(checklistItems, answeredOrders);
+  }
 
   if (missingItems.length > 0) {
     const labels = missingItems.map((m) => `Item ${m.item_order} (${m.prompt})`).join(', ');

@@ -1,4 +1,5 @@
 import { createSupabaseAdminClient } from './supabase/admin';
+import type { ChecklistAnswerValue } from './types';
 import { DEFAULT_VISIT_THRESHOLDS } from './visit-rules';
 import type { OpenVisitRef, OutletRef, TagRecord, TapRepository } from './tap-processor';
 
@@ -9,13 +10,20 @@ export function createSupabaseTapRepository(
     async getThresholds() {
       const { data } = await admin
         .from('app_settings')
-        .select('min_visit_minutes, max_distance_meters')
+        .select('*')
         .eq('id', 1)
         .maybeSingle();
       if (!data) return DEFAULT_VISIT_THRESHOLDS;
+      const row = data as { min_visit_seconds?: number | null; max_distance_meters?: number | null };
       return {
-        minVisitMinutes: data.min_visit_minutes,
-        maxDistanceMeters: data.max_distance_meters,
+        minVisitSeconds:
+          typeof row.min_visit_seconds === 'number'
+            ? row.min_visit_seconds
+            : DEFAULT_VISIT_THRESHOLDS.minVisitSeconds,
+        maxDistanceMeters:
+          typeof row.max_distance_meters === 'number'
+            ? row.max_distance_meters
+            : DEFAULT_VISIT_THRESHOLDS.maxDistanceMeters,
       };
     },
 
@@ -104,6 +112,22 @@ export function createSupabaseTapRepository(
         if (typeof order === 'number') set.add(order);
       }
       return set;
+    },
+
+    async getChecklistAnswersByOrder(visitId: string) {
+      const { data } = await admin
+        .from('checklist_answers')
+        .select('answer_json, checklist_templates!inner(item_order)')
+        .eq('visit_id', visitId);
+      const map: Record<number, ChecklistAnswerValue> = {};
+      for (const row of data ?? []) {
+        const joined = row.checklist_templates as { item_order?: number } | { item_order?: number }[] | null;
+        const order = Array.isArray(joined) ? joined[0]?.item_order : joined?.item_order;
+        if (typeof order === 'number' && row.answer_json && typeof row.answer_json === 'object') {
+          map[order] = row.answer_json as ChecklistAnswerValue;
+        }
+      }
+      return map;
     },
 
     async closeVisit(input) {

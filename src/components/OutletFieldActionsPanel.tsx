@@ -120,14 +120,19 @@ export function OutletFieldActionsPanel({
   async function handleSaveOrder(e: React.FormEvent) {
     e.preventDefault();
     setOrderMsg(null);
+    const unitsNum = Number(orderUnits);
+    if (unitsNum === 0 && orderNotes.trim().length < 3) {
+      setOrderMsg({ kind: 'err', text: 'Enter a short reason when order units are 0.' });
+      return;
+    }
     const res = await fetch('/api/orders', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         outletId,
         visitId: activeVisitId,
-        units: Number(orderUnits),
-        totalValueInr: orderValue ? Number(orderValue) : 0,
+        units: unitsNum,
+        totalValueInr: unitsNum === 0 ? 0 : (orderValue ? Number(orderValue) : 0),
         notes: orderNotes.trim() || null,
       }),
     });
@@ -137,7 +142,10 @@ export function OutletFieldActionsPanel({
       setOrderUnits('');
       setOrderValue('');
       setOrderNotes('');
-      setOrderMsg({ kind: 'ok', text: 'Order saved.' });
+      setOrderMsg({
+        kind: 'ok',
+        text: unitsNum === 0 ? '0-unit reason recorded.' : 'Order saved.',
+      });
     }
   }
 
@@ -307,9 +315,9 @@ export function OutletFieldActionsPanel({
             <input
               type="number"
               inputMode="numeric"
-              min="1"
+              min="0"
               required
-              placeholder="Units"
+              placeholder="Units (0 if none)"
               value={orderUnits}
               onChange={(e) => setOrderUnits(e.target.value)}
               className="rounded-xl border border-slate-200 px-3 py-2 text-xs text-slate-900"
@@ -318,22 +326,32 @@ export function OutletFieldActionsPanel({
               type="number"
               inputMode="decimal"
               min="0"
+              disabled={orderUnits !== '' && Number(orderUnits) === 0}
               placeholder="Est. value ₹ (optional)"
               value={orderValue}
               onChange={(e) => setOrderValue(e.target.value)}
-              className="rounded-xl border border-slate-200 px-3 py-2 text-xs text-slate-900"
+              className="rounded-xl border border-slate-200 px-3 py-2 text-xs text-slate-900 disabled:bg-slate-50"
             />
           </div>
           <input
             type="text"
-            placeholder="Model mix / notes (optional)"
+            required={orderUnits !== '' && Number(orderUnits) === 0}
+            placeholder={
+              orderUnits !== '' && Number(orderUnits) === 0
+                ? 'Reason for 0 units (required)'
+                : 'Model mix / notes (optional)'
+            }
             value={orderNotes}
             onChange={(e) => setOrderNotes(e.target.value)}
-            className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs text-slate-900"
+            className={`w-full rounded-xl border px-3 py-2 text-xs text-slate-900 ${
+              orderUnits !== '' && Number(orderUnits) === 0
+                ? 'border-amber-300 bg-amber-50/40'
+                : 'border-slate-200'
+            }`}
           />
           <button
             type="submit"
-            disabled={!orderUnits}
+            disabled={orderUnits === '' || (Number(orderUnits) === 0 && orderNotes.trim().length < 3)}
             className="w-full rounded-xl bg-slate-900 py-2 text-xs font-semibold text-white disabled:opacity-50"
           >
             Save next order

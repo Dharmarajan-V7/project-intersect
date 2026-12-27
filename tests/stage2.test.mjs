@@ -31,10 +31,10 @@ import {
 } from '../src/lib/format.ts';
 import { buildSuggestedOutlets } from '../src/lib/suggestions.ts';
 import {
-  FOCUS_QUESTIONS,
-  getDefaultChecklistForType,
   isChecklistItemComplete,
   MAX_CHECKLIST_ITEMS,
+  OUTLET_TYPE_CHECKLIST_ITEMS,
+  validateVisitChecklistCompletion,
 } from '../src/lib/checklists.ts';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -201,33 +201,96 @@ test('Suggestions engine enforces priority order 1 > 2 > 3 > 4 and caps at 8 out
   assert.equal(suggestions[4].category, 'never_billed');
 });
 
-test('Checklists always have 5 items with exact embedded focus question per outlet type', () => {
-  for (const [type, expected] of Object.entries(FOCUS_QUESTIONS)) {
-    const items = getDefaultChecklistForType(type);
+test('Per-outlet-type checklists have exactly 5 required items each with shared 1-3 and type-specific 4-5', () => {
+  const types = ['General Trade', 'Mobile Specialist', 'Premium Reseller', 'Multi-Yard'];
+  assert.deepEqual(Object.keys(OUTLET_TYPE_CHECKLIST_ITEMS), types);
+
+  for (const type of types) {
+    const items = OUTLET_TYPE_CHECKLIST_ITEMS[type];
     assert.equal(items.length, MAX_CHECKLIST_ITEMS);
-    const withFocus = items.filter((i) => i.focus_question !== null);
-    assert.equal(withFocus.length, 1, `${type} must have exactly one embedded focus question`);
-    assert.equal(withFocus[0].item_order, expected.item_order);
-    assert.equal(withFocus[0].focus_question, expected.question);
+    assert.equal(items[0].prompt, 'Sales against last month');
+    assert.equal(items[1].prompt, 'What is holding sales back');
+    assert.equal(items[2].prompt, 'What we will do to help');
+    for (const item of items) {
+      assert.equal(item.focus_question, null);
+    }
   }
 
-  // Complete once answered, whatever the answer
-  assert.equal(isChecklistItemComplete(undefined), false);
-  assert.equal(isChecklistItemComplete({}), false);
-  assert.equal(isChecklistItemComplete({ blocker: '' }), false);
-  assert.equal(isChecklistItemComplete({ blocker: 'Demand' }), true);
-  assert.equal(isChecklistItemComplete({ display_status: 'Display issue' }), true);
-  assert.equal(isChecklistItemComplete({ pending_reason: 'Owner travelling' }), true);
+  assert.equal(OUTLET_TYPE_CHECKLIST_ITEMS['General Trade'][3].prompt, 'Stock of fast-selling models');
+  assert.equal(OUTLET_TYPE_CHECKLIST_ITEMS['General Trade'][4].prompt, 'Scheme explained');
+  assert.equal(OUTLET_TYPE_CHECKLIST_ITEMS['Mobile Specialist'][3].prompt, 'Missing models or variants');
+  assert.equal(OUTLET_TYPE_CHECKLIST_ITEMS['Mobile Specialist'][4].prompt, 'Counter staff training');
+  assert.equal(OUTLET_TYPE_CHECKLIST_ITEMS['Premium Reseller'][3].prompt, 'Display to norms');
+  assert.equal(OUTLET_TYPE_CHECKLIST_ITEMS['Premium Reseller'][4].prompt, 'Demo units working');
+  assert.equal(OUTLET_TYPE_CHECKLIST_ITEMS['Multi-Yard'][3].prompt, 'Our sales against other brands');
+  assert.equal(OUTLET_TYPE_CHECKLIST_ITEMS['Multi-Yard'][4].prompt, 'Our counter space');
+
+  // Item 3 accepts either "No help needed" OR action text + BDM/Company owner + due date
+  assert.equal(isChecklistItemComplete({ choice: 'No help needed' }, 3), true);
+  assert.equal(isChecklistItemComplete({ agreed_action: 'Send stock', agreed_due_date: '2026-12-30' }, 3), false);
+  assert.equal(isChecklistItemComplete({ agreed_action: 'Send stock', agreed_owner: 'bdm' }, 3), false);
+  assert.equal(
+    isChecklistItemComplete(
+      { agreed_action: 'Send stock', agreed_owner: 'company', agreed_due_date: '2026-12-30' },
+      3
+    ),
+    true
+  );
+
+  // Legacy saved item-3 answers with `choice` remain complete
+  assert.equal(isChecklistItemComplete({ choice: 'Good' }, 3), true);
+
+  // Complete check works for all 4 types
+  for (const type of types) {
+    const reqItems = OUTLET_TYPE_CHECKLIST_ITEMS[type].map((i) => ({
+      item_order: i.item_order,
+      prompt: i.prompt,
+    }));
+    const incomplete = validateVisitChecklistCompletion(reqItems, {
+      1: { choice: 'Up' },
+      2: { choice: 'None' },
+      3: { agreed_action: 'Follow up' },
+      4: { choice: OUTLET_TYPE_CHECKLIST_ITEMS[type][3].options[0] },
+    });
+    assert.equal(incomplete.complete, false);
+    assert.deepEqual(incomplete.missingItems.map((m) => m.item_order), [3, 5]);
+
+    const completeWithAction = validateVisitChecklistCompletion(reqItems, {
+      1: { choice: 'Down' },
+      2: { choice: 'Stock', note: 'Need 16 Pro' },
+      3: { agreed_action: 'Priority dispatch', agreed_owner: 'company', agreed_due_date: '2026-12-30' },
+      4: { choice: OUTLET_TYPE_CHECKLIST_ITEMS[type][3].options[0] },
+      5: { choice: OUTLET_TYPE_CHECKLIST_ITEMS[type][4].options[0] },
+    });
+    assert.equal(completeWithAction.complete, true);
+    assert.equal(completeWithAction.missingItems.length, 0);
+
+    const completeNoHelp = validateVisitChecklistCompletion(reqItems, {
+      1: { choice: 'Up' },
+      2: { choice: 'None' },
+      3: { choice: 'No help needed' },
+      4: { choice: OUTLET_TYPE_CHECKLIST_ITEMS[type][3].options[0] },
+      5: { choice: OUTLET_TYPE_CHECKLIST_ITEMS[type][4].options[0] },
+    });
+    assert.equal(completeNoHelp.complete, true);
+    assert.equal(completeNoHelp.missingItems.length, 0);
+  }
 });
 
-test('Stage 2 migration enforces 5-item cap and contains exact seed focus questions', () => {
-  const sql = fs.readFileSync(
+test('Stage 2 & 13 migrations enforce 5-item cap and preserve original_prompt', () => {
+  const sql2 = fs.readFileSync(
     path.join(ROOT_DIR, 'supabase/migrations/0002_stage2_auth_and_checklists.sql'),
     'utf8'
   );
-  for (const q of Object.values(FOCUS_QUESTIONS)) {
-    assert.ok(sql.includes(q.question), `SQL migration missing focus question: ${q.question}`);
-  }
-  assert.ok(sql.includes('CREATE TABLE IF NOT EXISTS public.pin_login_attempts'));
-  assert.ok(sql.includes('REVOKE SELECT (pin_hash) ON public.users FROM anon, authenticated'));
+  const sql13 = fs.readFileSync(
+    path.join(ROOT_DIR, 'supabase/migrations/0013_per_type_checklists.sql'),
+    'utf8'
+  );
+  assert.ok(sql2.includes('CREATE TABLE IF NOT EXISTS public.pin_login_attempts'));
+  assert.ok(sql2.includes('REVOKE SELECT (pin_hash) ON public.users FROM anon, authenticated'));
+  assert.ok(sql13.includes('original_prompt'));
+  assert.ok(sql13.includes('Stock of fast-selling models'));
+  assert.ok(sql13.includes('Missing models or variants'));
+  assert.ok(sql13.includes('Display to norms'));
+  assert.ok(sql13.includes('Our sales against other brands'));
 });

@@ -66,32 +66,96 @@ export async function POST(request: NextRequest) {
   // Ensure every submitted templateItemId belongs to THIS outlet type and is active
   const { data: validItems } = await supabase
     .from('checklist_templates')
-    .select('id')
+    .select('id, item_order')
     .eq('template_key', outletType)
     .eq('is_active', true);
-  const validItemIds = new Set((validItems ?? []).map((i) => i.id));
-  if (parsed.data.answers.some((a) => !validItemIds.has(a.templateItemId))) {
+  const itemOrderById = new Map((validItems ?? []).map((i) => [i.id, i.item_order]));
+  if (parsed.data.answers.some((a) => !itemOrderById.has(a.templateItemId))) {
     return NextResponse.json(
       { error: `One or more checklist items do not match outlet type "${outletType}"` },
       { status: 400 }
     );
   }
 
+  // Load existing answers so re-saves/swaps UPDATE instead of firing the BEFORE INSERT 5-row cap trigger
+  const { data: existingAnswers } = await supabase
+    .from('checklist_answers')
+    .select('id, template_item_id')
+    .eq('visit_id', visit.id);
+  const existingIdByItemId = new Map(
+    (existingAnswers ?? []).map((r) => [r.template_item_id, r.id])
+  );
+
   const savedIds: string[] = [];
+  const followUpActions: {
+    title: string;
+    description: string;
+    ownerParty: 'bdm' | 'company';
+    dueDate: string;
+  }[] = [];
+
   for (const ans of parsed.data.answers) {
-    if (!isChecklistItemComplete(ans.value as Record<string, string | undefined>)) continue;
-    const { error } = await supabase.from('checklist_answers').upsert(
-      {
-        visit_id: visit.id,
-        template_item_id: ans.templateItemId,
-        answer_json: ans.value,
-      },
-      { onConflict: 'visit_id,template_item_id' }
-    );
+    const order = itemOrderById.get(ans.templateItemId);
+    const val = ans.value as Record<string, unknown>;
+    if (!isChecklistItemComplete(val, order)) continue;
+
+    const existingId = existingIdByItemId.get(ans.templateItemId);
+    const { error } = existingId
+      ? await supabase
+          .from('checklist_answers')
+          .update({ answer_json: ans.value })
+          .eq('id', existingId)
+      : await supabase.from('checklist_answers').insert({
+          visit_id: visit.id,
+          template_item_id: ans.templateItemId,
+          answer_json: ans.value,
+        });
     if (error) {
       return NextResponse.json({ error: `Failed saving answer: ${error.message}` }, { status: 500 });
     }
     savedIds.push(ans.templateItemId);
+
+    if (
+      order === 3 &&
+      val.choice !== 'No help needed' &&
+      typeof val.agreed_action === 'string' &&
+      val.agreed_action.trim() &&
+      (val.agreed_owner === 'bdm' || val.agreed_owner === 'company') &&
+      typeof val.agreed_due_date === 'string' &&
+      /^\d{4}-\d{2}-\d{2}$/.test(val.agreed_due_date)
+    ) {
+      followUpActions.push({
+        title: val.agreed_action.trim().slice(0, 160),
+        description: `From checklist item 3 (${outletType})`,
+        ownerParty: val.agreed_owner,
+        dueDate: val.agreed_due_date,
+      });
+    }
+  }
+
+  // Record agreed actions from Dissatisfied / Display-not-as-per-norms follow-ups idempotently
+  for (const act of followUpActions) {
+    const { data: existingAct } = await supabase
+      .from('actions')
+      .select('id')
+      .eq('visit_id', visit.id)
+      .eq('title', act.title)
+      .maybeSingle();
+
+    if (!existingAct) {
+      await supabase.from('actions').insert({
+        outlet_id: visit.outlet_id,
+        visit_id: visit.id,
+        assigned_bdm_id: actor.id,
+        owner_party: act.ownerParty,
+        title: act.title,
+        description: act.description || null,
+        due_date: act.dueDate,
+        priority: 'high',
+        status: 'open',
+        created_by: actor.id,
+      });
+    }
   }
 
   // Flag offline-saved visit for manager review

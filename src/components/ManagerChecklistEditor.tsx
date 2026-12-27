@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Save, CheckCircle2, AlertCircle, Sparkles } from 'lucide-react';
+import { Save, CheckCircle2, AlertCircle } from 'lucide-react';
 import { MAX_CHECKLIST_ITEMS } from '@/lib/checklists';
 import { OUTLET_TYPES, type ChecklistTemplateRow, type OutletType } from '@/lib/types';
 
@@ -129,12 +129,6 @@ export function ManagerChecklistEditor({
                 </span>
                 Checklist Item {item.item_order} of 5
               </span>
-              {item.focus_question && (
-                <span className="inline-flex items-center gap-1 rounded-full border border-indigo-200 bg-indigo-50 px-2.5 py-0.5 text-xs font-medium text-indigo-700">
-                  <Sparkles className="h-3 w-3" />
-                  Contains focus question
-                </span>
-              )}
             </div>
 
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
@@ -183,20 +177,6 @@ export function ManagerChecklistEditor({
                 />
               </div>
 
-              <div className="md:col-span-2">
-                <label className="mb-1 block text-xs font-medium text-indigo-700">
-                  Embedded focus question for {selectedType} (inside item {item.item_order}, never a 6th item)
-                </label>
-                <input
-                  type="text"
-                  placeholder="Optional — leave blank if this item has no type-specific focus question"
-                  value={item.focus_question ?? ''}
-                  onChange={(e) =>
-                    updateItem(item.item_order, { focus_question: e.target.value || null })
-                  }
-                  className="w-full rounded-xl border border-indigo-200 bg-indigo-50/40 px-3 py-2 text-sm text-slate-900"
-                />
-              </div>
             </div>
           </div>
         ))}

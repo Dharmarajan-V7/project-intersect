@@ -1,10 +1,10 @@
 export interface VisitThresholds {
-  minVisitMinutes: number;
+  minVisitSeconds: number;
   maxDistanceMeters: number;
 }
 
 export const DEFAULT_VISIT_THRESHOLDS: VisitThresholds = {
-  minVisitMinutes: 10,
+  minVisitSeconds: 30,
   maxDistanceMeters: 200,
 };
 
@@ -40,6 +40,7 @@ export interface ClassifyVisitInput {
   savedOffline: boolean;
   visitOutcome: 'met' | 'could_not_meet';
   thresholds: VisitThresholds;
+  skipGpsCheck?: boolean; // True ONLY for SIMULATED visits; real visits always check GPS
 }
 
 export interface ClassifyVisitOutput {
@@ -49,7 +50,7 @@ export interface ClassifyVisitOutput {
 
 /**
  * Exact Stage 3 classification:
- * - Valid: two genuine taps on the outlet's own tag, >= minVisitMinutes (10 min),
+ * - Valid: two genuine taps on the outlet's own tag, >= minVisitSeconds (currently 30 s for testing),
  *          GPS available and <= maxDistanceMeters (200 m), checklist complete, online, met.
  * - Needs review: too short, GPS > maxDistanceMeters or unavailable, saved offline, or couldn't meet.
  * - Rejected: did not have two genuine same-tag taps.
@@ -67,19 +68,21 @@ export function classifyEndedVisit(input: ClassifyVisitInput): ClassifyVisitOutp
   if (input.savedOffline) {
     reasons.push('saved_offline');
   }
-  if (input.durationSeconds < input.thresholds.minVisitMinutes * 60) {
+  if (input.durationSeconds < input.thresholds.minVisitSeconds) {
     reasons.push(
-      `too_short (${Math.floor(input.durationSeconds / 60)}m < ${input.thresholds.minVisitMinutes}m)`
+      `too_short (${input.durationSeconds}s < ${input.thresholds.minVisitSeconds}s)`
     );
   }
-  if (input.startDistanceMeters === null || input.endDistanceMeters === null) {
-    reasons.push('gps_unavailable');
-  } else {
-    if (input.startDistanceMeters > input.thresholds.maxDistanceMeters) {
-      reasons.push(`start_gps_far (${input.startDistanceMeters}m > ${input.thresholds.maxDistanceMeters}m)`);
-    }
-    if (input.endDistanceMeters > input.thresholds.maxDistanceMeters) {
-      reasons.push(`end_gps_far (${input.endDistanceMeters}m > ${input.thresholds.maxDistanceMeters}m)`);
+  if (!input.skipGpsCheck) {
+    if (input.startDistanceMeters === null || input.endDistanceMeters === null) {
+      reasons.push('gps_unavailable');
+    } else {
+      if (input.startDistanceMeters > input.thresholds.maxDistanceMeters) {
+        reasons.push(`start_gps_far (${input.startDistanceMeters}m > ${input.thresholds.maxDistanceMeters}m)`);
+      }
+      if (input.endDistanceMeters > input.thresholds.maxDistanceMeters) {
+        reasons.push(`end_gps_far (${input.endDistanceMeters}m > ${input.thresholds.maxDistanceMeters}m)`);
+      }
     }
   }
   if (!input.checklistComplete && input.visitOutcome === 'met') {

@@ -23,19 +23,19 @@ interface LinkedTagRow {
 }
 
 interface ManagerTagsAndSettingsProps {
-  initialMinMinutes: number;
+  initialMinSeconds: number;
   initialMaxMeters: number;
   outlets: OutletOption[];
   initialTags: LinkedTagRow[];
 }
 
 export function ManagerTagsAndSettings({
-  initialMinMinutes,
+  initialMinSeconds,
   initialMaxMeters,
   outlets,
   initialTags,
 }: ManagerTagsAndSettingsProps) {
-  const [minMinutes, setMinMinutes] = useState(initialMinMinutes);
+  const [minSeconds, setMinSeconds] = useState(initialMinSeconds);
   const [maxMeters, setMaxMeters] = useState(initialMaxMeters);
   const [settingsMsg, setSettingsMsg] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
   const [savingSettings, setSavingSettings] = useState(false);
@@ -58,13 +58,13 @@ export function ManagerTagsAndSettings({
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          minVisitMinutes: Number(minMinutes),
+          minVisitSeconds: Number(minSeconds),
           maxDistanceMeters: Number(maxMeters),
         }),
       });
       const data = await res.json();
       if (!res.ok) setSettingsMsg({ kind: 'err', text: data.error ?? 'Failed to save settings' });
-      else setSettingsMsg({ kind: 'ok', text: `Saved thresholds: ${minMinutes} min, ${maxMeters} m.` });
+      else setSettingsMsg({ kind: 'ok', text: `Saved thresholds: ${minSeconds} s, ${maxMeters} m.` });
     } catch {
       setSettingsMsg({ kind: 'err', text: 'Network error saving settings' });
     } finally {
@@ -150,14 +150,14 @@ export function ManagerTagsAndSettings({
         <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div>
             <label className="mb-1 block text-xs font-medium text-slate-700">
-              Minimum visit duration (minutes)
+              Minimum visit duration (seconds)
             </label>
             <input
               type="number"
-              min={1}
-              max={120}
-              value={minMinutes}
-              onChange={(e) => setMinMinutes(Number(e.target.value))}
+              min={10}
+              max={7200}
+              value={minSeconds}
+              onChange={(e) => setMinSeconds(Number(e.target.value))}
               className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900"
             />
           </div>

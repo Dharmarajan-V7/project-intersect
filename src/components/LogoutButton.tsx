@@ -16,7 +16,7 @@ export function LogoutButton({ className = '' }: { className?: string }) {
     <button
       type="button"
       onClick={handleLogout}
-      className={`inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-50 ${className}`}
+      className={`inline-flex min-h-[38px] items-center gap-1.5 border border-white/40 bg-transparent px-3 py-1.5 text-xs font-medium text-white transition hover:border-white hover:bg-white/15 ${className}`}
     >
       <LogOut className="h-3.5 w-3.5" />
       Sign out

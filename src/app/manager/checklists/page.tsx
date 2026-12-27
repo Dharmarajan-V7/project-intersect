@@ -23,11 +23,12 @@ export default async function ManagerChecklistsPage() {
       <main className="mx-auto max-w-6xl space-y-6 px-6 py-8">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight text-slate-900">
-            Checklists by Outlet Type
+            Visit Checklists by Outlet Type
           </h1>
           <p className="mt-1 text-sm text-slate-500">
-            Hard limit of 5 items per outlet type (enforced in Postgres and API). Type-specific
-            focus questions live inside their item — never as a 6th item.
+            Exactly 5 required items per outlet type: shared items 1–3 (sales vs last month, what
+            is holding sales back, what we will do to help with owner &amp; due date) plus
+            type-specific items 4–5.
           </p>
         </div>
 

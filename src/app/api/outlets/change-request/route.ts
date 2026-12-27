@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { z } from 'zod';
 import { evaluateBdmAccess } from '@/lib/auth-guards';
 import { getCurrentAppUser } from '@/lib/session';
+import { isSimulatedVisit } from '@/lib/simulation-guard';
 import { validateAndNormalizeIndianPhone } from '@/lib/stage4-helpers';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 
@@ -47,6 +48,21 @@ export async function POST(request: NextRequest) {
   }
 
   const supabase = await createSupabaseServerClient();
+
+  if (parsed.data.visitId) {
+    const { data: visit } = await supabase
+      .from('visits')
+      .select('id, checkin_method, visit_outcome, review_reasons')
+      .eq('id', parsed.data.visitId)
+      .maybeSingle();
+    if (isSimulatedVisit(visit)) {
+      return NextResponse.json(
+        { error: 'Outlet details cannot be changed from a simulated test visit.' },
+        { status: 403 }
+      );
+    }
+  }
+
   const { data: outlet } = await supabase
     .from('outlets')
     .select('id, phone, outlet_name')

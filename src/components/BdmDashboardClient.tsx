@@ -31,11 +31,11 @@ interface BdmDashboardClientProps {
 }
 
 const STATUS_BADGE: Record<string, string> = {
-  active: 'bg-emerald-50 text-emerald-700 border-emerald-200',
-  dormant: 'bg-amber-50 text-amber-700 border-amber-200',
-  hold: 'bg-orange-50 text-orange-700 border-orange-200',
-  inactive: 'bg-slate-100 text-slate-600 border-slate-200',
-  unknown: 'bg-slate-100 text-slate-500 border-slate-200',
+  active: 'bg-[#166534] text-white border-[#14532D]',
+  dormant: 'bg-[#FFC247] text-[#1F0A0D] border-[#92400E]',
+  hold: 'bg-[#8E0B21] text-white border-[#3B0610]',
+  inactive: 'bg-[#5C1F29] text-white border-[#3B0610]',
+  unknown: 'bg-[#3B0610] text-white border-[#3B0610]',
 };
 
 const PRIORITY_META: Record<
@@ -43,28 +43,28 @@ const PRIORITY_META: Record<
   { label: string; badge: string; icon: typeof AlertTriangle }
 > = {
   action_due: {
-    label: 'Action due',
-    badge: 'bg-red-50 text-red-700 border-red-200',
+    label: 'Overdue',
+    badge: 'bg-[#8E0B21] text-white border-[#3B0610]',
     icon: AlertTriangle,
   },
   billing_dropped: {
     label: 'Billing drop',
-    badge: 'bg-orange-50 text-orange-700 border-orange-200',
+    badge: 'bg-[#FFC247] text-[#1F0A0D] border-[#92400E]',
     icon: TrendingDown,
   },
   regular_unvisited: {
     label: 'Regular unvisited',
-    badge: 'bg-blue-50 text-blue-700 border-blue-200',
+    badge: 'bg-[#3B0610] text-white border-[#3B0610]',
     icon: Clock,
   },
   no_billing_3_months: {
     label: '3+ mo quiet',
-    badge: 'bg-amber-50 text-amber-700 border-amber-200',
+    badge: 'bg-[#FFC247] text-[#1F0A0D] border-[#92400E]',
     icon: Clock,
   },
   never_billed: {
     label: 'Never billed',
-    badge: 'bg-slate-100 text-slate-700 border-slate-200',
+    badge: 'bg-[#5C1F29] text-white border-[#3B0610]',
     icon: Sparkles,
   },
 };
@@ -107,27 +107,29 @@ export function BdmDashboardClient({
     <div className="space-y-5">
       {/* KPI Summary */}
       <section aria-label="Monthly visit progress">
-        <div className="mb-2 flex items-center justify-between text-xs text-slate-500">
+        <div className="mb-2 flex items-center justify-between text-xs text-[#5C1F29]">
           <span>
-            Current month: <strong className="font-semibold text-slate-800">{currentBillingMonthLabel}</strong>
+            Current month: <strong className="font-semibold text-[#3B0610]">{currentBillingMonthLabel}</strong>
           </span>
-          <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-600">
+          <span className="border border-[#166534] bg-[#166534] px-2 py-0.5 text-[11px] font-semibold text-white">
             Valid visits only
           </span>
         </div>
 
         <div className="grid grid-cols-3 gap-2.5">
-          <div className="rounded-2xl border border-slate-200 bg-white p-3.5 shadow-sm">
-            <div className="text-[11px] font-medium uppercase tracking-wide text-slate-500">Total</div>
-            <div className="mt-1 text-2xl font-bold tabular-nums text-slate-900">{totalOutlets}</div>
+          <div className="border border-[#C8102E] bg-[#FFF5F6] p-3.5">
+            <div className="text-[11px] font-semibold uppercase tracking-wide text-[#5C1F29]">Total</div>
+            <div className="mt-1 text-2xl font-semibold tabular-nums text-[#3B0610]">{totalOutlets}</div>
           </div>
-          <div className="rounded-2xl border border-emerald-200 bg-emerald-50/60 p-3.5 shadow-sm">
-            <div className="text-[11px] font-medium uppercase tracking-wide text-emerald-700">Done</div>
-            <div className="mt-1 text-2xl font-bold tabular-nums text-emerald-800">{completedCount}</div>
+          <div className="border border-[#166534] bg-[#E8F7EE] p-3.5">
+            <div className="flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wide text-[#14532D]">
+              <CheckCircle2 className="h-3.5 w-3.5" /> Valid
+            </div>
+            <div className="mt-1 text-2xl font-semibold tabular-nums text-[#14532D]">{completedCount}</div>
           </div>
-          <div className="rounded-2xl border border-slate-200 bg-white p-3.5 shadow-sm">
-            <div className="text-[11px] font-medium uppercase tracking-wide text-slate-500">Yet to visit</div>
-            <div className="mt-1 text-2xl font-bold tabular-nums text-slate-900">{yetToVisitCount}</div>
+          <div className="border border-[#C8102E] bg-[#FFF5F6] p-3.5">
+            <div className="text-[11px] font-semibold uppercase tracking-wide text-[#5C1F29]">Yet to visit</div>
+            <div className="mt-1 text-2xl font-semibold tabular-nums text-[#3B0610]">{yetToVisitCount}</div>
           </div>
         </div>
       </section>

@@ -17,7 +17,8 @@
     "test:stage3": "node --test tests/stage3.test.mjs",
     "test:stage4": "node --test tests/stage4.test.mjs",
     "test:stage5": "node --test tests/stage5-security.test.mjs",
-    "test:all": "node --test scripts/cleaners.test.mjs tests/stage2.test.mjs tests/stage3.test.mjs tests/stage4.test.mjs tests/stage5-security.test.mjs"
+    "test:outstanding": "node --test tests/outstanding.test.mjs",
+    "test:all": "node --test scripts/cleaners.test.mjs tests/stage2.test.mjs tests/stage3.test.mjs tests/stage4.test.mjs tests/stage5-security.test.mjs tests/outstanding.test.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.6.1",

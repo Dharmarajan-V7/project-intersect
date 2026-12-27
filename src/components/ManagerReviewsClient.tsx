@@ -16,6 +16,9 @@ export interface ReviewVisitItem {
   visit_outcome: string;
   could_not_meet_reason: string | null;
   review_reasons: string[];
+  is_demo?: boolean;
+  is_simulated?: boolean;
+  checklist_answers?: { itemOrder: number; prompt: string; summary: string }[];
 }
 
 export function ManagerReviewsClient({ initialVisits }: { initialVisits: ReviewVisitItem[] }) {
@@ -75,8 +78,18 @@ export function ManagerReviewsClient({ initialVisits }: { initialVisits: ReviewV
             <div key={v.id} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
-                  <div className="text-sm font-semibold text-slate-900">
-                    {v.outlet_code} — {v.outlet_name ?? '(Unnamed)'}
+                  <div className="flex flex-wrap items-center gap-2 text-sm font-semibold text-slate-900">
+                    {v.is_demo && (
+                      <span className="rounded-full bg-violet-100 px-2 py-0.5 text-[10px] font-bold text-violet-900">
+                        DEMO
+                      </span>
+                    )}
+                    {v.is_simulated && (
+                      <span className="rounded-full bg-amber-200 px-2 py-0.5 text-[10px] font-bold text-amber-950">
+                        SIMULATED
+                      </span>
+                    )}
+                    <span>{v.outlet_code} — {v.outlet_name ?? '(Unnamed)'}</span>
                   </div>
                   <div className="mt-0.5 text-xs text-slate-500">
                     {v.bdm_name} • Started {formatDateTimeIST(v.started_at)}
@@ -97,6 +110,18 @@ export function ManagerReviewsClient({ initialVisits }: { initialVisits: ReviewV
                       </span>
                     ))}
                   </div>
+                  {(v.checklist_answers ?? []).length > 0 && (
+                    <ul className="mt-3 space-y-1 rounded-xl bg-slate-50 p-3 text-xs text-slate-700">
+                      {(v.checklist_answers ?? []).map((ans) => (
+                        <li key={`${v.id}-${ans.itemOrder}`}>
+                          <span className="font-semibold text-slate-900">
+                            {ans.itemOrder}. {ans.prompt}:
+                          </span>{' '}
+                          <span>{ans.summary}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
                 </div>
               </div>
 

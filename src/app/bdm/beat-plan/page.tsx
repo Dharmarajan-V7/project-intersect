@@ -3,6 +3,7 @@ export const dynamic = 'force-dynamic';
 import Link from 'next/link';
 import { ArrowLeft } from 'lucide-react';
 import { BeatPlannerClient } from '@/components/BeatPlannerClient';
+import { fetchAllMonthlyBilling } from '@/lib/billing-queries';
 import { getTodayIST } from '@/lib/format';
 import { requireBdmUser } from '@/lib/session';
 import { getWeekDatesIST, prefillWeeklyBeatPlan } from '@/lib/stage4-helpers';
@@ -14,7 +15,7 @@ export default async function BdmBeatPlanPage() {
   const todayIST = getTodayIST();
   const weekDates = getWeekDatesIST(todayIST, 6);
 
-  const [outletsRes, latestMonthRes, billingRes, actionsRes, savedPlansRes] = await Promise.all([
+  const [outletsRes, latestMonthRes, billingRows, actionsRes, savedPlansRes] = await Promise.all([
     supabase
       .from('outlets')
       .select(
@@ -22,7 +23,7 @@ export default async function BdmBeatPlanPage() {
       )
       .is('merged_into_outlet_id', null),
     supabase.rpc('get_current_billing_month'),
-    supabase.from('monthly_billing').select('id, outlet_id, billing_month, units, value_inr'),
+    fetchAllMonthlyBilling(supabase),
     supabase
       .from('actions')
       .select('id, visit_id, outlet_id, assigned_bdm_id, title, description, due_date, priority, status')
@@ -40,7 +41,7 @@ export default async function BdmBeatPlanPage() {
   const outletMap = new Map(outlets.map((o) => [o.id, o]));
   const suggestions = buildSuggestedOutlets({
     outlets,
-    billingRows: (billingRes.data ?? []) as MonthlyBillingRow[],
+    billingRows,
     openActions: (actionsRes.data ?? []) as ActionRow[],
     visitedOutletIdsThisMonth: new Set(),
     currentBillingMonth: (latestMonthRes.data as string | null) ?? null,

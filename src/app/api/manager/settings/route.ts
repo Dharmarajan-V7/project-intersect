@@ -5,7 +5,7 @@ import { getCurrentAppUser } from '@/lib/session';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 
 const settingsSchema = z.object({
-  minVisitMinutes: z.number().int().min(1).max(120),
+  minVisitSeconds: z.number().int().min(10).max(7200),
   maxDistanceMeters: z.number().int().min(10).max(5000),
 });
 
@@ -38,7 +38,7 @@ export async function PUT(request: NextRequest) {
   const { error } = await supabase
     .from('app_settings')
     .update({
-      min_visit_minutes: parsed.data.minVisitMinutes,
+      min_visit_seconds: parsed.data.minVisitSeconds,
       max_distance_meters: parsed.data.maxDistanceMeters,
       updated_by: actor.id,
       updated_at: new Date().toISOString(),
