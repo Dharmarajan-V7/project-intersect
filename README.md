@@ -112,6 +112,42 @@ The manager oversees all 12 BDMs, ~820 outlets, exceptions, and follow-ups from 
 
 ---
 
+## What We Assumed
+
+- **Simulated NFC taps during testing**: Because physical NFC tags are not available yet, we assumed **Simulate start tap** / **Simulate end tap** (`SIMULATION_MODE=true`) as a temporary substitute to validate the full visit workflow end-to-end while keeping GPS checks active for real NFC taps.
+- **Visit duration threshold**: Currently set to **30 seconds** purely for fast testing; in real-world deployment we will raise it to **5 minutes or more** in Manager Settings.
+- **Manual outstanding balance**: Because there is no live ERP/accounting feed yet, the manager enters each shop's outstanding amount manually. We record the exact server save time automatically and subtract only collections saved after that time. Legacy date-only entries include all collections from that date. Billing value is never assumed to be outstanding.
+- **Data integrity without guessing**: Blank shop names, missing phones, `COD` vs `0 days` vs blank credit terms, and possible duplicate outlets are kept distinct and flagged for manager review rather than guessed or silently merged.
+- **Outlet types & checklists**: We assumed the 4 outlet types (`General Trade`, `Mobile Specialist`, `Premium Reseller`, `Multi-Yard`) share 3 core visit questions and each have 2 type-specific items (strictly 5 required items total per outlet type).
+- **Separate ownership for actions**: When an action is created during a visit, the BDM explicitly chooses **BDM** or **Company** (or **No help needed**). Only the assigned BDM marks BDM actions done; only the manager marks Company actions done.
+- **Locale & devices**: All business dates and timestamps assume `Asia/Kolkata` (IST), currency assumes `INR` (`₹`), BDMs use mobile browsers (iPhone Safari / Android Chrome), and the manager uses desktop.
+
+---
+
+## What We Left Out
+
+- **Physical NFC hardware & field rollout**: No real NTAG424 DNA tags have been encoded, shipped, or mounted at retail outlets yet, and no on-site GPS radius calibration has been performed.
+- **Web NFC API**: Intentionally excluded because it does not work in Safari on iPhone.
+- **Live ERP / Tally / accounting integration**: No automated sync for outstanding balances, invoices, or payments; no CSV upload for outstanding balances (intentionally manual entry only).
+- **Automated reminders & messaging**: No WhatsApp, SMS, email, or push notifications for overdue actions, beat plans, or missed visits.
+- **Multi-manager / regional hierarchy**: Built for one manager overseeing 12 BDMs; no separate ASM/ZSM/admin permission tiers.
+- **BDM scoring or leaderboards**: The manager overview intentionally shows factual activity counts only, not composite performance scores.
+- **Photo/AI shelf auditing**: Display and demo unit checks are structured Yes/No responses rather than mandatory photo uploads or automated image checks.
+- **Committed secrets**: `.env.local` and `bdm-pins.local.txt` are intentionally excluded from git for security.
+
+---
+
+## What We Would Do Next
+
+1. **Deploy physical NFC tags & QR fallbacks**: Encode NTAG424 DNA tags (with signed URLs and tamper/replay protection), mount them inside each outlet to distinguish shared-wall shops, and test real GPS accuracy on site.
+2. **Switch to production visit rules**: Set `SIMULATION_MODE=false` in Vercel Production and raise `min_visit_seconds` from `30` to `300+` (**5 minutes or more**) in Manager Settings.
+3. **Run a live field pilot**: Test end-to-end with real BDMs on physical iPhones (Safari) and Android phones (Chrome), especially in weak-network areas to validate offline draft syncing.
+4. **Automate billing & outstanding feeds**: Connect the distributor's accounting/ERP system (or scheduled export) so outstanding balances and monthly billing stay current without manual entry.
+5. **Add proactive notifications**: Send WhatsApp/push reminders to BDMs for overdue actions and daily beat plans, and alert the manager on high-priority Company actions or `needs_review` spikes.
+6. **Complete database & CI housekeeping**: Run the remaining `orders_units_check` update from `supabase/migrations/0011_display_q5_and_zero_order_reason.sql` in Supabase SQL Editor and add automated GitHub Actions CI checks (`typecheck` + `test:all`) on every push.
+
+---
+
 ## Local Development & Tests
 
 ```bash
